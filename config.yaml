@@ -1,0 +1,61 @@
+task: "RECCON Subtask 2 - Causal Emotion Entailment (CEE)"
+dataset:
+  name: "RECCON-DD"
+  source_repo: "https://github.com/declare-lab/RECCON"
+  fold: 1
+  context_mode: "without_context"
+  splits:
+    train_conversations: 834
+    valid_conversations: 47
+    test_conversations: 225
+    train_pairs: 27917
+    valid_pairs: 1185
+    test_pairs: 7224
+
+baseline_roberta:
+  model_name: "roberta-base"
+  num_parameters: "~125M"
+  max_length: 128
+  batch_size_train: 32
+  batch_size_eval: 64
+  learning_rate: 2.0e-5
+  optimizer: "AdamW"
+  epochs: 3
+  best_checkpoint_metric: "valid_macro_f1"
+  best_epoch: 2
+
+embedding_extraction:
+  backbone: "saved_roberta_baseline (epoch 2)"
+  input_format: "<emotion> </s> <utterance>"
+  max_length: 96
+  pooling: "mean_pooling"
+  embedding_dim: 768
+
+graph_construction:
+  directed: true
+  past_only: true # j <= i
+  edge_types:
+    0: "self_loop (i == j)"
+    1: "same_speaker (j < i and speaker[i] == speaker[j])"
+    2: "diff_speaker (j < i and speaker[i] != speaker[j])"
+
+gnn_experiments:
+  seed: 42
+  hidden_dim: 256
+  dropout: 0.3
+  num_layers: 2
+  gat_heads: 4
+  use_distance_embedding: true
+  distance_max_clip: 11
+  distance_dim: 32
+  pos_class_weight: 1.8
+  learning_rate: 5.0e-4
+  weight_decay: 1.0e-4
+  optimizer: "AdamW"
+  batch_size_train_graphs: 32
+  batch_size_eval_graphs: 64
+  epochs: 25
+  best_checkpoint_metric: "valid_macro_f1"
+
+evaluation:
+  metrics: ["pos_f1", "neg_f1", "macro_f1"]
